@@ -1,0 +1,4 @@
+interface:
+  display_name: "自动需求分析与提示词优化"
+  short_description: "将模糊指令整理成目标、必做项、禁止项和验收标准，按模式执行"
+  default_prompt: "用 $clarify-intent 梳理我的需求，明确边界和验收标准后执行。"

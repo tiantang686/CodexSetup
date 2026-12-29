@@ -1,4 +1,4 @@
-# CodexSetup · 按需优化提示词
+# CodexSetup · 按需优化提示词与 Windows 原生开发
 
 CodexSetup 为 Codex 安装一套中文任务规则和 `clarify-intent` 技能。V4.3 默认让 Codex 自行梳理需求并开始工作。想先看方案时，在任务末尾加 **提示词优化** 或 **优化提示词**，确认后再执行。
 
@@ -9,6 +9,16 @@ CodexSetup 为 Codex 安装一套中文任务规则和 `clarify-intent` 技能�
 | 给数据清洗助手增加批量导出。优化提示词 | 先确认导出范围、格式等关键条件 |
 | 解释一下提示词优化的用途 | 直接回答，讨论关键词不会触发确认 |
 
+## 软件开发规则 V1.0
+
+仅软件开发任务使用 [AGENTS.md](AGENTS.md) 中的开发规则。已有项目沿用现有架构和工具链，更换核心语言、框架或数据库前先说明取舍并取得确认。新项目按规模选择，简单页面可直接使用 HTML、CSS 和 JavaScript。
+
+- Web 默认使用 Vue 3、TypeScript、Vite 和 Rust/Axum，企业应用优先 PostgreSQL，轻量单机应用优先 SQLite。Windows 桌面优先 Tauri 2。需要 Python 生态时按需使用 uv 和 FastAPI。
+- Windows 本地原生运行，不依赖容器或虚拟化，不修改网卡和系统网络配置。默认监听 127.0.0.1，端口可配置。可运行项目默认提供一键启动，按需提供健康检查、日志和备份脚本。
+- 按项目执行检查、测试和构建，交付时说明未验证项。安装本配置只写入规则和技能，不安装上述开发工具。
+
+在新对话中输入“只给方案，为 Windows 单机记账软件选择技术栈并说明本地启动方式”。预期说明选型理由、原生运行与验证方式，不创建项目。
+
 ## 在 Windows 上安装
 
 在目标电脑上准备好 Codex 和 Python 3（建议 3.10 或更高版本）。安装脚本只使用 Python 标准库。每台电脑、每个需要使用这套规则的 Windows 用户都要分别安装。
@@ -16,7 +26,7 @@ CodexSetup 为 Codex 安装一套中文任务规则和 `clarify-intent` 技能�
 1. [下载 main 分支 ZIP](https://github.com/tiantang686/CodexSetup/archive/refs/heads/main.zip) 并完整解压，或复制整个项目文件夹。保留 `skills` 子目录及其内部结构。
 2. 在 PowerShell 中运行 `python --version`，确认能看到 Python 3 的版本号。
 3. 打开包含 [Install.cmd](Install.cmd) 和 [install.py](install.py) 的目录，双击 `Install.cmd`。
-4. 看到 **V4.3 安装并校验成功** 后，记下窗口中显示的规则和技能路径。
+4. 看到 **V4.3 + 开发规则 V1.0 安装并校验成功** 后，记下窗口中显示的规则和技能路径。
 5. 在另一个项目中新建 Codex 对话，用下方两个问题验证全局配置。安装脚本只校验文件，实际交互还取决于会话加载的指令和客户端能力。
 
 也可以用 Git 下载并安装。在准备存放项目的目录中打开 PowerShell，运行以下命令。
@@ -65,7 +75,7 @@ Set-Location CodexSetup
 
 升级时下载新版并解压，或在已有仓库中运行 `git pull --ff-only`，然后重新运行 `Install.cmd`。只更新仓库不会改变已安装的全局文件。
 
-- 安装器保留规则区块之外的内容。重复安装相同版本不会重复追加规则。
+- V4.3 用户直接重跑安装器即可添加开发规则。安装器独立管理 clarify-intent 和 gwq-dev-stack 两个区块，保留区块之外的内容。已单独安装的相同开发规则会复用。重复安装相同版本不会重复追加规则。
 - 替换已有规则或可识别的旧版技能前，安装器分别创建 `AGENTS.md.bak-时间戳` 和 `clarify-intent.md.bak-时间戳`。首次安装时没有旧文件就不会产生对应备份。
 - 检测到 `AGENTS.override.md`、手工修改过的受管区块或不兼容的同名技能时，安装器会停止。请先对比差异并保留自己的改动。
 
@@ -81,4 +91,4 @@ Set-Location CodexSetup
 
 **如何恢复之前的配置？**
 
-先保存当前文件。升级前有备份时，对比对应时间的备份与现有文件，将需要的内容恢复到全局 `AGENTS.md` 和技能目录的 `SKILL.md`。首次安装没有备份时，只移除全局规则中从 `<!-- clarify-intent begin -->` 到 `<!-- clarify-intent end -->` 的区块（含标记），并将本次安装的 `clarify-intent` 目录移出技能目录。保留其他规则和技能。
+先保存当前文件。升级前有备份时，对比对应时间的备份与现有文件，将需要的内容恢复到全局 `AGENTS.md` 和技能目录的 `SKILL.md`。首次安装没有备份时，只移除全局规则中从 `<!-- clarify-intent begin -->` 到 `<!-- clarify-intent end -->` 的区块和从 `<!-- gwq-dev-stack:begin -->` 到 `<!-- gwq-dev-stack:end -->` 的区块（含标记），并将本次安装的 `clarify-intent` 目录移出技能目录。保留其他规则和技能。

@@ -24,7 +24,14 @@ def install(home, codex):
         raise RuntimeError('存在不同的同名技能，已停止以保留原文件。')
     skill_old = skill.read_bytes() if migrate else None
     old = rules.read_bytes() if rules.exists() else b''
-    body = (base/'AGENTS.md').read_text(encoding='utf-8').strip()
+    begin = '<!-- gwq-dev-stack:begin -->'
+    end_dev = '<!-- gwq-dev-stack:end -->'
+    template = (base/'AGENTS.md').read_text(encoding='utf-8').strip()
+    if template.count(begin) != 1 or template.count(end_dev) != 1 or not template.endswith(end_dev):
+        raise RuntimeError('开发规则模板不完整。')
+    body, _, tail = template.partition(begin)
+    body = body.strip()
+    dev = begin + tail
     header = '<!-- clarify-intent begin -->'
     footer = '<!-- clarify-intent end -->'
     section = header+'\n'+body+'\n'+footer
@@ -33,10 +40,20 @@ def install(home, codex):
              '0ec066aa09296720d74fe33017dde5f3cb6976a45260b58f13d9398525305420', 'baa6d6ed68c05d662f27bf90f3b84ffd7fdd0e4852e3ca60507b7df1e782f506', '59952a20761c54403b3db83acde4b52991a907573623d7b56fa78aca973d1e28', '416d5fef41310689fd7dfc6829d0a7f96f32ca562a15e3c353bd551373cac491'}
     raw = old.decode('utf-8')
     text = raw.replace('\r\n','\n')
+    if rules.is_symlink() or '\x00' in raw:
+        raise RuntimeError('请检查规则文件的链接或编码，未覆盖。')
+    has_dev = begin in text or end_dev in text
+    if has_dev:
+        if text.count(begin) != 1 or text.count(end_dev) != 1 or dev not in text:
+            raise RuntimeError('开发规则标记异常或内容不同，未覆盖。')
+    elif '## 软件开发技术选型与本地运行规则' in text:
+        raise RuntimeError('发现无标记的开发规则，未覆盖。')
     updated = old
     if header in text or footer in text:
         if text.count(header)!=1 or text.count(footer)!=1:
             raise RuntimeError('规则标记不完整或重复，未覆盖。')
+        if text.index(header) >= text.index(footer) or (has_dev and text.index(header) < text.index(begin) < text.index(footer)):
+            raise RuntimeError('规则标记顺序异常或嵌套，未覆盖。')
         existing = text.partition(header)[2].partition(footer)[0].strip()
         if hashlib.sha256(existing.encode()).hexdigest() in known:
             start = raw.index(header)
@@ -49,6 +66,9 @@ def install(home, codex):
         if '# 自动需求分析与提示词优化' in text or '# V3.0 自动需求分析' in text or '# V4.0 需求澄清' in text or '# V4.1 需求澄清' in text or '# V4.2 需求澄清' in text or '# V4.3 需求澄清' in text:
             raise RuntimeError('发现无标记的旧规则，未覆盖。')
         updated = old+(b'\n\n' if old else b'')+(section+'\n').encode()
+    if not has_dev:
+        newline = '\r\n' if '\r\n' in raw else '\n'
+        updated += (newline + dev.replace('\n', newline) + newline).encode()
     codex.mkdir(parents=True,exist_ok=True)
     if not dest.exists():
         dest.parent.mkdir(parents=True,exist_ok=True)
@@ -77,9 +97,9 @@ def install(home, codex):
             if skill.read_bytes()!=skill_old:
                 raise RuntimeError('技能已变化，已停止覆盖。')
             staged.replace(skill)
-    if not matches() or rules.read_bytes()!=updated or body not in rules.read_text(encoding='utf-8-sig'):
+    if not matches() or rules.read_bytes()!=updated or not all(part in rules.read_text(encoding='utf-8-sig') for part in (body, dev)):
         raise RuntimeError('写入后校验失败')
-    print('V4.3 安装并校验成功',rules,dest,sep='\n')
+    print('V4.3 + 开发规则 V1.0 安装并校验成功',rules,dest,sep='\n')
 
 if __name__=='__main__':
     home=Path.home()

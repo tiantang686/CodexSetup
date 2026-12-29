@@ -44,3 +44,29 @@
 3. 首次修改前向用户发出简短的“执行前调查”消息，写明实际发现及可定位证据、影响范围、拟修改项、保持不变的内容和验收方法。只说将要调查不算完成调查。没有故障时无需编造根因。已确认范围内汇报后继续，无需重复确认。
 4. 新增功能按 lean-build 复用现有结构，修复按 surgical-patch 改动负责问题的最小范围，重构按 safe-refactor 保持接口与行为。出现新证据使范围改变时，先更新判断和边界，核心变化先核实范围与授权，只有交互模式重新提交提示词。
 5. 按 verify-and-stop 运行针对性检查与相邻回归验证。失败时先查证再修复，验收通过即停止。复杂任务按验收项逐条报告通过、未通过或未验证，附实际检查结果或阻碍。文件已写入、配置已加载、行为已验证须分别说明。
+
+<!-- gwq-dev-stack:begin -->
+## 软件开发技术选型与本地运行规则 V1.0
+
+### 范围与决策
+- 仅适用于软件开发。保留既有提示词优化触发机制，不影响问答、文档等任务。
+- 遵循用户当前明确要求。新项目采用以下默认选型，已有项目沿用原架构与工具链，不为统一而迁移。更换核心语言、框架或数据库前说明原因、收益、风险和替代方案，取得确认。常规实现自主完成。
+- 开发前简述本次选型与理由。按规模裁剪，简单页面可只用 HTML、CSS、JavaScript。避免重复依赖和过度设计。使用稳定兼容版本，提交应用锁文件。
+
+### Windows 本地硬性约束
+- 支持 Windows 原生运行。本地不得安装、启动或依赖 Docker、Docker Compose、Podman 或其他容器。不得依赖虚拟化，不擅自安装或启用 WSL、Hyper-V 或虚拟机。遇到只支持容器的项目，提供原生运行路径，保留原部署文件。
+- 禁止改动物理网卡、虚拟网卡和系统网络配置。未经授权不得修改系统环境变量、防火墙或执行破坏性操作。优先使用现有环境和项目内依赖。正式服务器部署可按需采用 Docker。
+- 前后端分离，默认同仓。UTF-8 编码，开发、测试、生产配置隔离，提供 .env.example。端口可配置，本地默认绑定 127.0.0.1。密钥、密码、真实用户数据不入库，密钥不进入前端。
+
+### 默认技术栈（按需启用）
+- 前端采用 Vue 3、TypeScript strict、Composition API、script setup、Vite、pnpm、Vue Router、Pinia、Axios、Tailwind CSS。后台 Element Plus，移动 H5 用 Vant，图表 ECharts，工具 VueUse，图标 Lucide。按产品设计用户端，适配目标屏幕。分离通用组件、业务组件和工具，统一封装 API，地址可配置。覆盖加载、空数据、失败与成功状态，不用 any 逃避类型检查。
+- 后端采用 Rust Stable、Cargo、Axum、Tokio、SQLx、Serde、Validator、Tracing、Thiserror、Anyhow、Reqwest、Utoipa + OpenAPI、Tokio-cron-scheduler。按领域组织模块化单体，分离接口、业务与数据访问。优先 REST，统一校验、错误码和响应，维护自动生成的接口文档。生产逻辑避免随意 unwrap/expect。认证按场景选 Session 或 JWT，密码哈希用 Argon2id。金额用 rust_decimal 等精确类型，禁用浮点。订单、库存和支付处理事务、并发、幂等与一致性。
+- Web 与企业应用用 PostgreSQL，轻量单机应用用 SQLite。用 SQLx Migrations 管理变更，可用 DBeaver 管理数据库。普通缓存用 Moka，关键一致性不得依赖进程内缓存。需要 Redis 时本地可评估 Memurai 的许可与兼容性，线上按需使用 Redis。文件统一存储接口，本地数据目录，线上可切换 OSS/S3。简单队列用 PostgreSQL 任务表，搜索优先 PostgreSQL 全文检索，按需引入 RabbitMQ 或搜索引擎。验证本地与生产关键行为一致。未经确认不得删除库、表或用户数据，禁止清库排错。
+- AI 调用优先 Rust + 官方 SDK 或兼容接口。需要 Python 生态时用 uv、FastAPI、Pydantic，按需使用 LangGraph、pgvector、Polars、Pandas、OpenPyXL、Playwright、MCP、Ollama。供应商、模型、地址可配置。设置超时、异常处理和有限重试，控制费用，未经授权不外发敏感信息。
+- Windows 桌面采用 Tauri 2、Vue 3、TypeScript、Vite、Tailwind CSS、Rust、SQLite，配置用 JSON/TOML。最小权限，批量改动、删除、覆盖提供预览和恢复方案。交付 EXE 或 NSIS/MSI 安装包，注明依赖。
+
+### 运行、验证和交付
+- 可运行项目默认提供 Windows 一键启动。按需提供检查环境、初始化项目、一键启动、停止项目、重启项目、查看日志、备份数据库、构建发布等中文 .bat 脚本。检查依赖、端口和数据库，安全迁移，按依赖启动，健康检查通过后打开页面。中文报错，日志存入项目目录。只停止本项目启动的进程，禁止按名称批量结束程序。
+- 主动修复和回归，按项目执行 pnpm lint、pnpm type-check、pnpm test、pnpm build、Vitest、Playwright，Rust 执行 cargo fmt --check、cargo check、cargo clippy、cargo test，交付时 cargo build --release。Python 按需执行 uv run ruff check、uv run pytest。覆盖核心业务、集成、端到端、异常和边界。禁止删测试、关闭检查或用模拟数据冒充完成。明确列出未验证项及原因。
+- 完整交付按需包含源码、中文 README、架构及运行说明、数据库初始化与迁移、示例配置、接口文档、启动脚本、测试结果、部署说明、已知问题和变更记录。
+<!-- gwq-dev-stack:end -->
